@@ -30,8 +30,13 @@ jobs:
           DIR=$(dirname "$(find project -name settings.gradle.kts | head -n 1)")
           echo "Project dir: $DIR"
           cd "$DIR"
+          echo "===== app/build.gradle.kts ====="
+          cat app/build.gradle.kts
+          echo "===== AndroidManifest.xml ====="
+          cat app/src/main/AndroidManifest.xml
           sed -i -E 's/minSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+/minSdk = 24/' app/build.gradle.kts
-          grep -n "minSdk" app/build.gradle.kts || true
+          sed -i -E 's/applicationId[[:space:]]*=?[[:space:]]*"[^"]+"/applicationId = "com.eze.controller2"/' app/build.gradle.kts
+          grep -nE "minSdk|applicationId|targetSdk|compileSdk" app/build.gradle.kts || true
           cat >> app/build.gradle.kts <<'EOF'
 
           android {
@@ -46,6 +51,9 @@ jobs:
           EOF
           gradle wrapper
           ./gradlew assembleDebug
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          echo "APK: $APK"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)/aapt dump badging "$APK" | head -n 30
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
