@@ -46,17 +46,10 @@ jobs:
               }
           }
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-          }
-          EOF
-          gradle wrapper
-          ./gradlew assembleDebug
-          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          echo "APK: $APK"
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)/aapt dump badging "$APK" | head -n 30
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.Jvm
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: EZE-controller-APK
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          path: project/**/app/build/outputs/apk/debug/*apk
