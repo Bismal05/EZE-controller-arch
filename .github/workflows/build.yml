@@ -30,13 +30,10 @@ jobs:
           DIR=$(dirname "$(find project -name settings.gradle.kts | head -n 1)")
           echo "Project dir: $DIR"
           cd "$DIR"
-          echo "===== app/build.gradle.kts ====="
-          cat app/build.gradle.kts
           echo "===== AndroidManifest.xml ====="
           cat app/src/main/AndroidManifest.xml
           sed -i -E 's/minSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+/minSdk = 24/' app/build.gradle.kts
           sed -i -E 's/applicationId[[:space:]]*=?[[:space:]]*"[^"]+"/applicationId = "com.eze.controller2"/' app/build.gradle.kts
-          grep -nE "minSdk|applicationId|targetSdk|compileSdk" app/build.gradle.kts || true
           cat >> app/build.gradle.kts <<'EOF'
 
           android {
@@ -46,10 +43,26 @@ jobs:
               }
           }
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.Jvm
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          }
+          EOF
+          gradle wrapper
+          ./gradlew assembleDebug
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          echo "APK found: $APK"
+          cp "$APK" "$GITHUB_WORKSPACE/app-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/app-debug.apk"
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
+          echo "===== APK INFO ====="
+          $BT/aapt dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion|uses-permission:|uses-feature:|uses-library:|launchable-activity:|native-code:|densities:|supports-screens:" || true
+          echo "===== APK FILES ====="
+          unzip -l "$APK" | grep -E "lib/|\.so|classes.*dex" || true
+          echo "===== SIGNATURE ====="
+          $BT/apksigner verify --verbose "$APK" || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: EZE-controller-APK
-          path: project/**/app/build/outputs/apk/debug/*apk
+          path: app-debug.apk
+          if-no-files-found: error
